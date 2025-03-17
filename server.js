@@ -1,7 +1,6 @@
 const express = require('express');
 const cors = require('cors');
 const port = 4000;
-const chalk = require('chalk');
 
 const app = express();
 app.use(express.json());
@@ -96,7 +95,7 @@ app.get('/getProducts', (_, res) => {
 
 app.listen(`${port}`, () => {
 	console.log('--------------------------------------------------------');
-	console.log(`Сервер запущен на ${chalk.yellowBright(port)} порте.`);
-	console.log(`Название подключённой базы данных : ${chalk.blue(connection.config.connectionConfig.database)}`);
+	console.log(`Сервер запущен на ${port} порте.`);
+	console.log(`Название подключённой базы данных : ${connection.config.connectionConfig.database}`);
 	console.log('--------------------------------------------------------');
 })
