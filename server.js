@@ -1,6 +1,7 @@
 const express = require('express');
 const cors = require('cors');
 const port = 4000;
+const chalk = require('chalk');
 
 const app = express();
 app.use(express.json());
@@ -8,11 +9,11 @@ app.use(cors());
 const mysql = require('mysql2');
 
 const connection = mysql.createPool({
-	host: "vh442.timeweb.ru",
+	host: "korsakovla.temp.swtest.ru",
   port: "3306",
-  user: "cp08789_polustru",
-  password: "VK1T2zee",
-  database: "cp08789_polustru",
+  user: "korsakovla",
+  password: "6Tn5!aRicC4Cdtk",
+  database: "korsakovla",
 })
 
 // connection.query(`SELECT * FROM USERS`, (err, rows) => {
@@ -24,6 +25,15 @@ const connection = mysql.createPool({
 // 		console.log(rows[0]?.isAdmin);
 // 	}
 // })
+
+//---------Test queries---------
+
+app.get('/test', (_, res) => {
+	console.log('сервер работает');
+	res.send('Successfully');
+})
+
+//---------POST queries---------
 
 app.post('/auth', (req, res) => {
 	console.log('Запрос авторизации');
@@ -66,7 +76,9 @@ app.post('/addWork', (req, res) => {
 	console.log(product);
 })
 
-app.get('/getDebt', (_, res) => {
+//---------GET queries---------
+
+app.get('/users/getDebt', (_, res) => {
 	console.log('Запрос задолженности перед рабочими');
 	connection.query(`SELECT salary, SUM(salary) as salary FROM USERS`, (err, rows) => {
 		if(err) throw err;
@@ -74,8 +86,8 @@ app.get('/getDebt', (_, res) => {
 	})
 })
 
-app.get('/getTodayPlanner', (_, res) => {
-	console.log('Запрос выполненой работы за день');
+app.get('/planner/today', (_, res) => {
+	console.log('Администратор: Запрос выполненой работы за день');
 	const date = new Date();
 	const currentDate = date.toISOString().split('T')[0];
 	connection.query(`SELECT *, SUM(count) as count FROM PLANNER WHERE date = '${currentDate}' GROUP BY product_name`, (err, rows) => {
@@ -84,9 +96,42 @@ app.get('/getTodayPlanner', (_, res) => {
 	})
 })
 
-app.get('/getProducts', (_, res) => {
+app.get('/planner', (_, res) => {
 	console.log('Запрос списка продукции');
 	connection.query(`SELECT * FROM PRODUCTS`, (err, rows) => {
+		if(err) throw err;
+		res.send(rows);
+	})
+})
+app.get('/planner/today/user/:userId', (req, res) => {
+	console.log('Рабочий: Запрос выполненой работы за день');
+	const {userId} = req.params;
+	console.log(userId);
+	
+	const date = new Date();
+	const currentDate = date.toISOString().split('T')[0];
+	connection.query(`SELECT * FROM PLANNER WHERE date = '${currentDate}' AND worker_id = ?`, [userId], (err, rows) => {
+		if(err) throw err;
+		res.send(rows);
+	})
+})
+
+//---------PATCH queries---------
+
+app.patch('/planner/:id', (req, res) => {
+	const {id} = req.params;
+	const product_name = req.body.product_name;
+	const count = req.body.count;
+	connection.query(`UPDATE PLANNER SET product_name = '${product_name}', count = '${count}' WHERE id = ?`, [id], (err, rows) => {
+		if (err) throw err;
+		res.send(rows);
+	})
+})
+
+//---------DELETE queries---------
+app.delete('/planner/:id', (req, res) => {
+	const {id} = req.params;
+	connection.query(`DELETE FROM PLANNER WHERE id = ?`, [id], (err, rows) => {
 		if(err) throw err;
 		res.send(rows);
 	})
@@ -95,7 +140,7 @@ app.get('/getProducts', (_, res) => {
 
 app.listen(`${port}`, () => {
 	console.log('--------------------------------------------------------');
-	console.log(`Сервер запущен на ${port} порте.`);
-	console.log(`Название подключённой базы данных : ${connection.config.connectionConfig.database}`);
+	console.log(`Сервер запущен на ${chalk.yellowBright(port)} порте.`);
+	console.log(`Название подключённой базы данных : ${chalk.blue(connection.config.connectionConfig.database)}`);
 	console.log('--------------------------------------------------------');
 })
