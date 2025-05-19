@@ -37,6 +37,7 @@ app.get('/test', (_, res) => {
 
 app.post('/auth', (req, res) => {
 	console.log('Запрос авторизации');
+	console.log(req.body);
 	
 	connection.query(`SELECT * FROM USERS WHERE userName = '${req.body.userName}'`, (err, rows) => {
 		if(err) throw err;
@@ -48,6 +49,8 @@ app.post('/auth', (req, res) => {
 
 app.post('/checkIsAdmin', (req, res) => {
 	console.log('Запрос информации о правах администратора');
+	console.log(req.body);
+	
 	connection.query(`SELECT * FROM USERS WHERE userName = '${req.body.userName}' AND password = '${req.body.password}'`, (err, rows) => {
 		if(err) throw err;
 		if(rows[0] === undefined) {
@@ -62,12 +65,15 @@ app.post('/addWork', (req, res) => {
 	const product = req.body;
 	const date = new Date();
 	const currentDate = date.toISOString().split('T')[0];
+	console.log(product);
+	
 	connection.query(`
-		INSERT PLANNER(product_name, worker_id, count, date) 
+		INSERT PLANNER(product_name, worker_id, count, price, date) 
 		VALUES(
 		'${product.product_name}',
 		'${product.user_id}',
 		'${product.count}',
+		'${product.product_price}',
 		'${currentDate}')
 		`, (err, rows) => {
 		if(err) throw err;
@@ -96,8 +102,8 @@ app.get('/planner/today', (_, res) => {
 	})
 })
 
-app.get('/planner', (_, res) => {
-	console.log('Запрос списка продукции');
+app.get('/productsNames', (_, res) => {
+	console.log('Запрос списка имён продукции');
 	connection.query(`SELECT * FROM PRODUCTS`, (err, rows) => {
 		if(err) throw err;
 		res.send(rows);
@@ -116,6 +122,36 @@ app.get('/planner/today/user/:userId', (req, res) => {
 	})
 })
 
+	app.get('/calculateSalary', (_, __) => {
+		connection.query(`
+			UPDATE USERS u
+JOIN (
+    SELECT 
+        worker_id,
+        SUM(count_sum * price) AS total_price
+    FROM (
+        SELECT 
+            worker_id,
+            SUM(count) AS count_sum,
+            price
+        FROM 
+            PLANNER
+        WHERE 
+            is_calculated < 1
+        GROUP BY 
+            worker_id, price
+    ) sub
+    GROUP BY worker_id
+) p ON u.id = p.worker_id
+SET u.salary = u.salary + p.total_price;
+
+UPDATE PLANNER SET is_calculated = 1
+WHERE is_calculated < 1;
+`)
+console.log('Запрос на подсчёт зарплаты для всех рабочих');
+	})
+
+	app.get('/calculateSalaryForUser/:userId', (req, res) => {})
 //---------PATCH queries---------
 
 app.patch('/planner/:id', (req, res) => {
