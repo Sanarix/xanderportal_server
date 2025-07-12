@@ -40,11 +40,35 @@ app.post('/auth', (req, res) => {
 	console.log(req.body);
 	
 	connection.query(`SELECT * FROM USERS WHERE userName = '${req.body.userName}'`, (err, rows) => {
-		if(err) throw err;
-		const userName = rows[0].userName;
-		const password = rows[0].password;
-		res.send({isAuth: req.body.userName === userName &&req.body.password === password, user: rows[0]});
-	})
+			if(err) throw err;
+			const userName = rows[0]?.userName;
+			const password = rows[0]?.password;
+			let errorMessage = '';
+			
+			if(req.body.password !== password) {
+							errorMessage= 'Неверный пароль';
+						}
+
+			if(req.body.userName !== userName || userName === undefined) {
+				errorMessage = 'Неверное имя пользователя';
+			}
+
+			if(!errorMessage) {
+				res.send({
+					isAuth: req.body.userName === userName 
+						&& req.body.password === password,
+					user: rows[0]
+				});
+			}else {
+				res.send({
+					isAuth: false,
+					user: null,
+					errorMessage: errorMessage,
+				})
+			}
+
+			
+		})
 })
 
 app.post('/checkIsAdmin', (req, res) => {
