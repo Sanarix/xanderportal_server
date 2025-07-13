@@ -106,6 +106,73 @@ app.post('/addWork', (req, res) => {
 	console.log(product);
 })
 
+app.post('/calculateSalary', (req, res) => {
+  // Получаем всех неадминов
+  connection.query('SELECT id FROM USERS WHERE isAdmin < 1', (err, usersArr) => {
+    if (err) {
+      console.error('Ошибка получения пользователей:', err);
+      return res.status(500).json({ message: 'Ошибка сервера' });
+    }
+
+    // Проверка, есть ли пользователи
+    if (!usersArr || usersArr.length === 0) {
+      return res.json({ message: 'Нет пользователей для обработки' });
+    }
+
+    // Объявляем счетчик выполненных запросов
+    let completed = 0;
+
+    // Обрабатываем каждого пользователя по очереди
+    usersArr.forEach((user) => {
+      const userId = user.id;
+
+      // Выполняем обновление зарплаты для конкретного пользователя
+      connection.query(`
+        UPDATE USERS u
+        JOIN (
+          SELECT 
+            worker_id,
+            SUM(count_sum * price) AS total_price
+          FROM (
+            SELECT 
+              worker_id,
+              SUM(count) AS count_sum,
+              price
+            FROM 
+              PLANNER
+            WHERE 
+              is_calculated < 1 AND worker_id = ?
+            GROUP BY 
+              worker_id, price
+          ) sub
+          GROUP BY worker_id
+        ) p ON u.id = p.worker_id
+        SET u.salary = u.salary + p.total_price;
+      `, [userId], (err) => {
+        if (err) {
+          console.error(`Ошибка при обработке пользователя ${userId}:`, err);
+        }
+
+        // После выполнения запроса увеличиваем счетчик
+        completed++;
+        if (completed === usersArr.length) {
+          // Все обновления выполнены
+          
+          // Теперь обновим статус is_calculated для всех
+          connection.query(`UPDATE PLANNER SET is_calculated = 1 WHERE is_calculated < 1;`, (err2) => {
+            if (err2) {
+              console.error('Ошибка обновления PLANNER:', err2);
+              return res.status(500).json({ message: 'Ошибка сервера' });
+            }
+            console.log('Обновление зарплаты для всех завершено');
+            res.json({ message: 'Зарплаты обновлены для всех пользователей' });
+          });
+        }
+      });
+    });
+  });
+});
+
 //---------GET queries---------
 
 app.get('/users/getDebt', (_, res) => {
@@ -146,35 +213,6 @@ app.get('/planner/today/user/:userId', (req, res) => {
 	})
 })
 
-	app.get('/calculateSalary', (_, __) => {
-		connection.query(`
-			UPDATE USERS u
-JOIN (
-    SELECT 
-        worker_id,
-        SUM(count_sum * price) AS total_price
-    FROM (
-        SELECT 
-            worker_id,
-            SUM(count) AS count_sum,
-            price
-        FROM 
-            PLANNER
-        WHERE 
-            is_calculated < 1
-        GROUP BY 
-            worker_id, price
-    ) sub
-    GROUP BY worker_id
-) p ON u.id = p.worker_id
-SET u.salary = u.salary + p.total_price;
-
-UPDATE PLANNER SET is_calculated = 1
-WHERE is_calculated < 1;
-`)
-console.log('Запрос на подсчёт зарплаты для всех рабочих');
-	})
-
 	app.get('/calculateSalaryForUser/:userId', (req, res) => {})
 //---------PATCH queries---------
 
@@ -204,3 +242,5 @@ app.listen(`${port}`, () => {
 	console.log(`Название подключённой базы данных : ${chalk.blue(connection.config.connectionConfig.database)}`);
 	console.log('--------------------------------------------------------');
 })
+
+
