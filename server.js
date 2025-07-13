@@ -16,16 +16,6 @@ const connection = mysql.createPool({
   database: "korsakovla",
 })
 
-// connection.query(`SELECT * FROM USERS`, (err, rows) => {
-// 	if(err) throw err;
-// 	if(rows[0] === undefined) {
-// 		console.log('Пользователь не найден');
-		
-// 	} else {
-// 		console.log(rows[0]?.isAdmin);
-// 	}
-// })
-
 //---------Test queries---------
 
 app.get('/test', (_, res) => {
@@ -66,8 +56,6 @@ app.post('/auth', (req, res) => {
 					errorMessage: errorMessage,
 				})
 			}
-
-			
 		})
 })
 
