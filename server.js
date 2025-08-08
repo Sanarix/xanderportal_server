@@ -172,10 +172,56 @@ app.get('/users/getDebt', (_, res) => {
 })
 
 app.get('/planner/today', (_, res) => {
-	console.log('Администратор: Запрос выполненой работы за день');
-	const date = new Date();
-	const currentDate = date.toISOString().split('T')[0];
+	console.log('Администратор: Запрос выполненой работы за сегодняшний день');
+	const now = new Date();
+	const currentDate = now.toISOString().split('T')[0];
 	connection.query(`SELECT *, SUM(count) as count FROM PLANNER WHERE date = '${currentDate}' GROUP BY product_name`, (err, rows) => {
+		if(err) throw err;
+		res.send(rows);
+	})
+})
+
+app.get('/planner/yesterday', (_, res) => {
+	console.log('Администратор: Запрос выполненой работы за вчерашний день');
+	const yesterday = new Date();
+	yesterday.setDate(yesterday.getDate() - 1);
+	const isoDate = yesterday.toISOString().split('T')[0];
+	console.log(isoDate);
+	connection.query(`SELECT *, SUM(count) as count FROM PLANNER WHERE date = '${isoDate}' GROUP BY product_name`, (err, rows) => {
+		if(err) throw err;
+		res.send(rows);
+	})
+})
+
+app.get('/planner/lastWeek', (_, res) => {
+	console.log('Администратор: Запрос выполненой работы за последнбюю неделю');
+	const now = new Date();
+  const startDate = new Date();
+  startDate.setDate(now.getDate() - 7)// устанавливаем дату неделю назад;
+	const formatDate = date => date.toISOString().split('T')[0];
+	const start = formatDate(startDate);
+  const end = formatDate(now);
+	connection.query(`SELECT *, SUM(count) as count 
+    FROM PLANNER 
+    WHERE date BETWEEN '${start}' AND '${end}'
+    GROUP BY product_name`, (err, rows) => {
+		if(err) throw err;
+		res.send(rows);
+	})
+})
+
+app.get('/planner/lastMonth', (_, res) => {
+	console.log('Администратор: Запрос выполненой работы за последний месяц');
+const now = new Date();
+  const startDate = new Date();
+  startDate.setMonth(now.getMonth() - 1); // устанавливаем дату месяц назад
+  const formatDate = date => date.toISOString().split('T')[0];
+  const start = formatDate(startDate);
+  const end = formatDate(now);
+	connection.query(`SELECT *, SUM(count) as count 
+    FROM PLANNER 
+    WHERE date BETWEEN '${start}' AND '${end}'
+    GROUP BY product_name`, (err, rows) => {
 		if(err) throw err;
 		res.send(rows);
 	})
