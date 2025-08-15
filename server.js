@@ -94,7 +94,9 @@ app.post('/addWork', (req, res) => {
 	console.log(product);
 })
 
-app.post('/calculateSalary', (req, res) => {
+//---------PUT queries---------
+
+app.put('/calculateSalary', (req, res) => {
   // Получаем всех неадминов
   connection.query('SELECT id FROM USERS WHERE isAdmin < 1', (err, usersArr) => {
     if (err) {
