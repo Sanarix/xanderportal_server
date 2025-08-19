@@ -91,6 +91,48 @@ app.post('/planner/works', (req, res) => {
 	})
 })
 
+app.post('/updateDebts', (req, res) => {
+	const transactions = req.body.transactions;
+
+	if(!transactions || !Array.isArray(transactions)) {
+		return res.status(404).send({status: 'error', message: 'Некорректный формат данных'});
+	}
+
+	const workerIds = transactions.map(t => t.workerId);
+	const checkSql = `SELECT id, salary FROM USERS WHERE id IN (${workerIds.join(', ')})`;
+
+	connection.query(checkSql, (err, rows) => {
+		if(err) {
+			console.error('Ошибка базы данных', err);
+			res.status(500).send({errorMessage: 'Ошибка базы данных'});
+		}
+		const insufficientFunds = rows.some(row => {
+			const transaction = transactions.find(t => t.workerId === row.id);
+			return row.salary < transaction.amount;
+		});
+		if(insufficientFunds) {
+			return res.status(400).send({errorMessage: 'Для некоторых работников выплачивается больше чем они заработали'});
+		}
+
+		const updateSql = `
+		UPDATE USERS
+		SET salary = CASE
+			${transactions.map(t => `WHEN id = ${t.workerId} THEN salary - ${t.amount}`).join(' ')}
+			END
+			WHERE id IN (${workerIds.join(', ')})
+		`
+
+		connection.query(updateSql, (err, rows) => {
+			if(err) {
+				console.error('Ошибка базы даных', err);
+				return res.status(500).send({errorMessage: 'Ошибка базы данных'});
+			}
+			res.send({message: 'Средства успешно зачислены'});
+		})
+	})
+
+})
+
 //---------PUT queries---------
 
 app.put('/calculateSalary', (req, res) => {
