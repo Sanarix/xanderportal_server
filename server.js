@@ -54,15 +54,21 @@ app.post('/auth', (req, res) => {
 
 app.post('/checkIsAdmin', (req, res) => {
 	console.log('Запрос информации о правах администратора');
-	console.log(req.body);
+	const {userName, password} = req.body;
 	
-	connection.query(`SELECT * FROM USERS WHERE userName = '${req.body.userName}' AND password = '${req.body.password}'`, (err, rows) => {
-		if(err) throw err;
-		if(rows[0] === undefined) {
-			res.send({isAdmin: false, errorMessage: 'User not found'})
-		} else {
-			res.send({isAdmin: rows[0]?.isAdmin, errorMessage: ''});
+	connection.query(`SELECT * FROM USERS WHERE userName = ? AND password = ?`, [userName, password], (err, rows) => {
+		if(err) {
+			console.log('Ошибка проверки на права администратора', err);
+			return res.status(500).send({errorMessage: 'Ошибка при проверке на права администратора'});
 		}
+		
+		const user = rows[0];
+
+		if(!user) {
+			return res.send({isAdmin: false, errorMessage: 'Пользователь не найден'});
+		}
+
+		res.send({isAdmin: user.isAdmin, errorMessage: ''});
 	})
 })
 app.post('/planner/works', (req, res) => {
