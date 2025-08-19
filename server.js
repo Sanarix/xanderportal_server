@@ -274,7 +274,6 @@ app.get('/planner/today/user/:userId', (req, res) => {
 	})
 })
 
-	app.get('/calculateSalaryForUser/:userId', (req, res) => {})
 //---------PATCH queries---------
 
 app.patch('/planner/:id', (req, res) => {
