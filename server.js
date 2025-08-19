@@ -27,35 +27,28 @@ app.get('/test', (_, res) => {
 
 app.post('/auth', (req, res) => {
 	console.log('Запрос авторизации');
-	console.log(req.body);
-	
-	connection.query(`SELECT * FROM USERS WHERE userName = '${req.body.userName}'`, (err, rows) => {
-			if(err) throw err;
-			const userName = rows[0]?.userName;
-			const password = rows[0]?.password;
-			let errorMessage = '';
-			
-			if(req.body.password !== password) {
-							errorMessage= 'Неверный пароль';
-						}
+	const {userName, password} = req.body;
 
-			if(req.body.userName !== userName || userName === undefined) {
-				errorMessage = 'Неверное имя пользователя';
+	connection.query(`SELECT * FROM USERS WHERE userName = ?`, [userName], (err, rows) => {
+			if(err) {
+				console.log('Ошибка авторизации', err);
+				return res.status(500).send({error: 'Ошибка авторизации'})
 			}
 
-			if(!errorMessage) {
-				res.send({
-					isAuth: req.body.userName === userName 
-						&& req.body.password === password,
-					user: rows[0]
-				});
-			}else {
-				res.send({
-					isAuth: false,
-					user: null,
-					errorMessage: errorMessage,
-				})
+			const user = rows[0];
+
+			if(!user) {
+				return res.send({isAuth: false, user: null, errorMessage: 'Пользователь не найден'})
 			}
+
+			if(password !== user.password) {
+				return res.send({isAuth: false, user: null, errorMessage: 'Неверный пароль'});
+			}
+
+			res.send({
+				isAuth: true,
+				user: user,
+			})
 		})
 })
 
@@ -72,26 +65,24 @@ app.post('/checkIsAdmin', (req, res) => {
 		}
 	})
 })
-app.post('/addWork', (req, res) => {
+app.post('/planner/works', (req, res) => {
 	console.log('Добавление выполненой работы');
-	const product = req.body;
-	const date = new Date();
-	const currentDate = date.toISOString().split('T')[0];
-	console.log(product);
+	const {product_name, user_id, count, product_price} = req.body;
+	const currentDate = new Date().toISOString().split('T')[0];
+
+	const sql = `
+		INSERT INTO PLANNER (product_name, worker_id, count, price, date) VALUES (?, ?, ?, ?, ?)
+	`;
+
+	const values = [product_name, user_id, count, product_price, currentDate];
 	
-	connection.query(`
-		INSERT PLANNER(product_name, worker_id, count, price, date) 
-		VALUES(
-		'${product.product_name}',
-		'${product.user_id}',
-		'${product.count}',
-		'${product.product_price}',
-		'${currentDate}')
-		`, (err, rows) => {
-		if(err) throw err;
-		res.send(rows);
+	connection.query(sql, values, (err, rows) => {
+		if(err) {
+			console.log('Ошибка при добавлении работы', err);
+			return res.status(500).send({error: 'Ошибка базы данных'});
+		}
+		res.status(201).send({message: 'Работа добавлена'});
 	})
-	console.log(product);
 })
 
 //---------PUT queries---------
@@ -170,6 +161,14 @@ app.get('/users/getDebt', (_, res) => {
 	connection.query(`SELECT salary, SUM(salary) as salary FROM USERS`, (err, rows) => {
 		if(err) throw err;
 		res.send(rows[0]);
+	})
+})
+
+app.get('/users/getWorkersList', (_, res) => {
+	console.log('Запрос списка рабочих');
+	connection.query('SELECT * FROM USERS WHERE id > 0', (err, rows) => {
+		if(err) throw err;
+		res.send(rows)
 	})
 })
 
