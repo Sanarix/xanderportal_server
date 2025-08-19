@@ -31,7 +31,7 @@ app.post('/auth', (req, res) => {
 
 	connection.query(`SELECT * FROM USERS WHERE userName = ?`, [userName], (err, rows) => {
 			if(err) {
-				console.log('Ошибка авторизации', err);
+				console.error('Ошибка авторизации', err);
 				return res.status(500).send({error: 'Ошибка авторизации'})
 			}
 
@@ -58,7 +58,7 @@ app.post('/checkIsAdmin', (req, res) => {
 	
 	connection.query(`SELECT * FROM USERS WHERE userName = ? AND password = ?`, [userName, password], (err, rows) => {
 		if(err) {
-			console.log('Ошибка проверки на права администратора', err);
+			console.error('Ошибка проверки на права администратора', err);
 			return res.status(500).send({errorMessage: 'Ошибка при проверке на права администратора'});
 		}
 
@@ -84,7 +84,7 @@ app.post('/planner/works', (req, res) => {
 	
 	connection.query(sql, values, (err, rows) => {
 		if(err) {
-			console.log('Ошибка при добавлении работы', err);
+			console.error('Ошибка при добавлении работы', err);
 			return res.status(500).send({error: 'Ошибка базы данных'});
 		}
 		res.status(201).send({message: 'Работа добавлена'});
@@ -165,7 +165,10 @@ app.put('/calculateSalary', (req, res) => {
 app.get('/users/getDebt', (_, res) => {
 	console.log('Запрос задолженности перед рабочими');
 	connection.query(`SELECT salary, SUM(salary) as salary FROM USERS`, (err, rows) => {
-		if(err) throw err;
+		if(err) {
+			console.error('Ошибка при запросе задолженности', err);
+			return res.status(500).send({errorMessage: 'Ошибка при запросе задолженности'})
+		}
 		res.send(rows[0]);
 	})
 })
@@ -173,7 +176,10 @@ app.get('/users/getDebt', (_, res) => {
 app.get('/users/getWorkersList', (_, res) => {
 	console.log('Запрос списка рабочих');
 	connection.query('SELECT * FROM USERS WHERE id > 0', (err, rows) => {
-		if(err) throw err;
+		if(err) {
+			console.error('Ошибка при запросе списка рабочих', err);
+			return res.status(500).send({errorMessage: 'Ошибка при запросе списка рабочих'});
+		}
 		res.send(rows)
 	})
 })
@@ -183,7 +189,7 @@ app.get('/planner/today', (_, res) => {
 	const currentDate = new Date().toISOString().split('T')[0];
 	connection.query(`SELECT *, SUM(count) as count FROM PLANNER WHERE date = ? GROUP BY product_name`, [currentDate], (err, rows) => {
 		if(err) {
-			console.log('Ошибка при получении запроса выполненой работы за сегодняшний день', err);
+			console.error('Ошибка при получении запроса выполненой работы за сегодняшний день', err);
 			return res.status(500).send({errorMessage: 'Ошибка при получении выполненой работы за сегодняшний день'});
 		}
 		res.send(rows);
@@ -197,7 +203,10 @@ app.get('/planner/yesterday', (_, res) => {
 	const isoDate = yesterday.toISOString().split('T')[0];
 	console.log(isoDate);
 	connection.query(`SELECT *, SUM(count) as count FROM PLANNER WHERE date = '${isoDate}' GROUP BY product_name`, (err, rows) => {
-		if(err) throw err;
+		if(err) {
+			console.error('Ошибка при запросе выполненой работы за вчерашний день', err);
+			return res.status(500).send({errorMessage: 'Ошибка при запросе выполненой работы за вчерашний день'});
+		}
 		res.send(rows);
 	})
 })
@@ -214,7 +223,10 @@ app.get('/planner/lastWeek', (_, res) => {
     FROM PLANNER 
     WHERE date BETWEEN '${start}' AND '${end}'
     GROUP BY product_name`, (err, rows) => {
-		if(err) throw err;
+		if(err) {
+				console.error('Ошибка при запросе выполненой работы за последнюю неделю', err);
+			return res.status(500).send({errorMessage: 'Ошибка при запросе выполненой работы за последнюю неделю'});
+		}
 		res.send(rows);
 	})
 })
@@ -231,7 +243,10 @@ const now = new Date();
     FROM PLANNER 
     WHERE date BETWEEN '${start}' AND '${end}'
     GROUP BY product_name`, (err, rows) => {
-		if(err) throw err;
+		if(err) {
+				console.error('Ошибка при запросе выполненой работы за последний месяц', err);
+			return res.status(500).send({errorMessage: 'Ошибка при запросе выполненой работы за последний месяц'});
+		}
 		res.send(rows);
 	})
 })
@@ -239,7 +254,10 @@ const now = new Date();
 app.get('/productsNames', (_, res) => {
 	console.log('Запрос списка имён продукции');
 	connection.query(`SELECT * FROM PRODUCTS`, (err, rows) => {
-		if(err) throw err;
+		if(err) {
+			console.error('Ошибка при запросе списка имён продукции', err);
+			return res.status(500).send({errorMessage: 'Ошибка при запросе списка имён продукции'})
+		}
 		res.send(rows);
 	})
 })
@@ -250,7 +268,7 @@ app.get('/planner/today/user/:userId', (req, res) => {
 	const currentDate = new Date().toISOString().split('T')[0];
 	connection.query(`SELECT * FROM PLANNER WHERE date = ? AND worker_id = ?`, [currentDate, userId], (err, rows) => {
 		if(err) {
-			console.log(`Ошибка при запросе выполненой работы за день для user_id = ${userId}`, err);
+			console.error(`Ошибка при запросе выполненой работы за день для user_id = ${userId}`, err);
 			return res.status(500).send({errorMessage: 'Ошибка при запросе выполненой работы за день для user_id = ${userId}'})
 		}
 		res.send(rows);
@@ -265,7 +283,10 @@ app.patch('/planner/:id', (req, res) => {
 	const product_name = req.body.product_name;
 	const count = req.body.count;
 	connection.query(`UPDATE PLANNER SET product_name = '${product_name}', count = '${count}' WHERE id = ?`, [id], (err, rows) => {
-		if (err) throw err;
+		if (err) {
+			console.error('Ошибка базы данных', err);
+			return res.status(500).send({errorMessage: 'Ошибка базы данных'});
+		}
 		res.send(rows);
 	})
 })
@@ -274,7 +295,10 @@ app.patch('/planner/:id', (req, res) => {
 app.delete('/planner/:id', (req, res) => {
 	const {id} = req.params;
 	connection.query(`DELETE FROM PLANNER WHERE id = ?`, [id], (err, rows) => {
-		if(err) throw err;
+		if(err) {
+			console.error('Ошибка удаления', err);
+			return res.status(500).send({errorMessage: 'Ошибка удаления'});
+		}
 		res.send(rows);
 	})
 })
