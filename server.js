@@ -61,7 +61,7 @@ app.post('/checkIsAdmin', (req, res) => {
 			console.log('Ошибка проверки на права администратора', err);
 			return res.status(500).send({errorMessage: 'Ошибка при проверке на права администратора'});
 		}
-		
+
 		const user = rows[0];
 
 		if(!user) {
@@ -180,10 +180,12 @@ app.get('/users/getWorkersList', (_, res) => {
 
 app.get('/planner/today', (_, res) => {
 	console.log('Администратор: Запрос выполненой работы за сегодняшний день');
-	const now = new Date();
-	const currentDate = now.toISOString().split('T')[0];
-	connection.query(`SELECT *, SUM(count) as count FROM PLANNER WHERE date = '${currentDate}' GROUP BY product_name`, (err, rows) => {
-		if(err) throw err;
+	const currentDate = new Date().toISOString().split('T')[0];
+	connection.query(`SELECT *, SUM(count) as count FROM PLANNER WHERE date = ? GROUP BY product_name`, [currentDate], (err, rows) => {
+		if(err) {
+			console.log('Ошибка при получении запроса выполненой работы за сегодняшний день', err);
+			return res.status(500).send({errorMessage: 'Ошибка при получении выполненой работы за сегодняшний день'});
+		}
 		res.send(rows);
 	})
 })
