@@ -26,60 +26,76 @@
 ```
 Ответ:
 Успех:
+```json
 {
   "isAuth": true,
   "user": { /* данные пользователя */ }
 }
+```
 Неудача:
+```json
 {
   "isAuth": false,
   "user": null,
   "errorMessage": "Описание ошибки"
 }
+```
 
 Проверка прав администратора
 POST /checkIsAdmin
 Проверка, является ли пользователь администратором.
 Параметры тела запроса:
+```json
 {
   "userName": "string",
   "password": "string"
 }
+```
 Ответ:
 Админ:
+```json
 {
   "isAdmin": true,
   "errorMessage": ""
 }
+```
 Не найден:
+```json
 {
   "isAdmin": false,
   "errorMessage": "Пользователь не найден"
 }
+```
 
 Управление выполненными работами
 POST /planner/works
 Добавить выполненную работу.
 Параметры тела:
+```json
 {
   "product_name": "string",
   "user_id": number,
   "count": number,
   "product_price": number
 }
+```
 Ответ:
+```json
 {
   "message": "Работа добавлена"
 }
+```
 
 Получение данных
 GET /users/debt
 Получить общую задолженность по зарплатам.
 Ответ:
+```json
 {
   "salary": number,
   "totalDebt": number
 }
+```
 
 GET /users/workers
 Получить список всех рабочих.
