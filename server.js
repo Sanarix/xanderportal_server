@@ -173,7 +173,7 @@ app.get('/users/debt', (_, res) => {
 	})
 })
 
-app.get('/users/getWorkersList', (_, res) => {
+app.get('/users/workers', (_, res) => {
 	console.log('Запрос списка рабочих');
 	connection.query('SELECT * FROM USERS WHERE id > 0', (err, rows) => {
 		if(err) {
