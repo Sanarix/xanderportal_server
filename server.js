@@ -162,7 +162,7 @@ app.put('/calculateSalary', (req, res) => {
 
 //---------GET queries---------
 
-app.get('/users/getDebt', (_, res) => {
+app.get('/users/debt', (_, res) => {
 	console.log('Запрос задолженности перед рабочими');
 	connection.query(`SELECT salary, SUM(salary) as salary FROM USERS`, (err, rows) => {
 		if(err) {
@@ -201,7 +201,6 @@ app.get('/planner/yesterday', (_, res) => {
 	const yesterday = new Date();
 	yesterday.setDate(yesterday.getDate() - 1);
 	const isoDate = yesterday.toISOString().split('T')[0];
-	console.log(isoDate);
 	connection.query(`SELECT *, SUM(count) as count FROM PLANNER WHERE date = '${isoDate}' GROUP BY product_name`, (err, rows) => {
 		if(err) {
 			console.error('Ошибка при запросе выполненой работы за вчерашний день', err);
