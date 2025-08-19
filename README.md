@@ -24,15 +24,15 @@
   "password": "string"
 }
 ```
-Ответ:
-Успех:
+Ответ: <br />
+**Успех:**
 ```json
 {
   "isAuth": true,
   "user": { /* данные пользователя */ }
 }
 ```
-Неудача:
+**Неудача:**
 ```json
 {
   "isAuth": false,
@@ -51,15 +51,22 @@
   "password": "string"
 }
 ```
-Ответ:
-Админ:
+Ответ: <br />
+**Админ:**
 ```json
 {
   "isAdmin": true,
   "errorMessage": ""
 }
 ```
-Не найден:
+**Не админ:**
+```json
+{
+  "isAdmin": false,
+  "errorMessage": ""
+}
+```
+**Не найден:**
 ```json
 {
   "isAdmin": false,
