@@ -246,12 +246,13 @@ app.get('/productsNames', (_, res) => {
 app.get('/planner/today/user/:userId', (req, res) => {
 	console.log('Рабочий: Запрос выполненой работы за день');
 	const {userId} = req.params;
-	console.log(userId);
-	
-	const date = new Date();
-	const currentDate = date.toISOString().split('T')[0];
-	connection.query(`SELECT * FROM PLANNER WHERE date = '${currentDate}' AND worker_id = ?`, [userId], (err, rows) => {
-		if(err) throw err;
+	console.log('user_id - ', userId);
+	const currentDate = new Date().toISOString().split('T')[0];
+	connection.query(`SELECT * FROM PLANNER WHERE date = ? AND worker_id = ?`, [currentDate, userId], (err, rows) => {
+		if(err) {
+			console.log(`Ошибка при запросе выполненой работы за день для user_id = ${userId}`, err);
+			return res.status(500).send({errorMessage: 'Ошибка при запросе выполненой работы за день для user_id = ${userId}'})
+		}
 		res.send(rows);
 	})
 })
