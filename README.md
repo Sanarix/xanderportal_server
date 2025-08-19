@@ -23,6 +23,7 @@
   "userName": "string",
   "password": "string"
 }
+```
 Ответ:
 Успех:
 {
