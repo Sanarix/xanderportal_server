@@ -302,6 +302,18 @@ app.get('/productsNames', (_, res) => {
 		res.send(rows);
 	})
 })
+
+app.get('/products', (_, res) => {
+	console.log('Запрос списка имён продукции');
+	connection.query(`SELECT * FROM PRODUCTS`, (err, rows) => {
+		if(err) {
+			console.error('Ошибка при запросе списка имён продукции', err);
+			return res.status(500).send({errorMessage: 'Ошибка при запросе списка имён продукции'})
+		}
+		res.send(rows);
+	})
+})
+
 app.get('/planner/today/user/:userId', (req, res) => {
 	console.log('Рабочий: Запрос выполненой работы за день');
 	const {userId} = req.params;
