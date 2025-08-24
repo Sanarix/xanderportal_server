@@ -135,12 +135,12 @@ app.post('/updateDebts', (req, res) => {
 })
 
 app.post('/users/addWorker', (req, res) => {
-	const newWorker = req.body;
+	const {userName, password} = req.body;
 	console.log(newWorker);
 	
 	connection.query(`
 		INSERT INTO USERS (userName, isAdmin, password) VALUES (?, ?, ?)
-		`, [newWorker.userName, 0, newWorker.password], (err, rows) => {
+		`, [userName, 0, password], (err, rows) => {
 			if(err) {
 				console.error('Ошибка при добавлении пользователя');
 				return res.send({message: 'Ошибка при добавлении пользователя'})
@@ -149,6 +149,7 @@ app.post('/users/addWorker', (req, res) => {
 		})
 		console.log('Администратор: Добавлен пользователь', newWorker.userName);
 })
+
 
 //---------PUT queries---------
 
@@ -218,6 +219,37 @@ app.put('/calculateSalary', (req, res) => {
     });
   });
 });
+
+app.put('/users/editWorker', (req, res) => {
+	const {userId, userName, password} = req.body;
+	const fieldsToUpdate = [];
+	const params = [];
+
+	if(userName !== undefined) {
+		fieldsToUpdate.push('userName = ?');
+		params.push(userName);
+	}
+
+	if(password !== undefined) {
+		fieldsToUpdate.push('password = ?');
+		params.push(password);
+	}
+
+	if(fieldsToUpdate.length === 0) {
+		return res.send({message: 'Нет данных для обновления'});
+	}
+
+	params.push(userId);
+	
+	connection.query(`UPDATE USERS SET ${fieldsToUpdate.join(', ')} WHERE id = ?`, params, (err, rows) => {
+		if(err) {
+			console.error('Ошибка при обновлении пользователя', err);
+			return res.status(500).json({message: 'Ошибка при обновлении пользователя'})
+		}
+		res.send({message: 'Данные пользователя успешно обновлены'});
+	})
+		console.log('Администратор: Внесение изменений в данные пользователя - ', worker);
+})
 
 //---------GET queries---------
 
