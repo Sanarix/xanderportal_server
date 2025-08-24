@@ -263,17 +263,17 @@ app.put('/users/editWorker', (req, res) => {
 	})
 })
 
-app.put('/product/edit', (req, res) => {
+app.put('/products/edit', (req, res) => {
 	const {productId, productName, productPrice} = req.body;
 	console.log('Администратор: Редактирование продукта - ', productName);
 	const fieldsToUpdate = [];
 	const params = [];
-
+	
 	if(productName !== undefined) {
 		fieldsToUpdate.push('product_name = ?');
 		params.push(productName);
 	}
-
+	
 	if(productPrice !== undefined) {
 		fieldsToUpdate.push('price = ?');
 		params.push(productPrice);
@@ -282,9 +282,10 @@ app.put('/product/edit', (req, res) => {
 	if(fieldsToUpdate.length === 0) {
 		return res.send({message: 'Нет данных для обновления'})
 	}
+
 	params.push(productId);
 
-	connection.query(`UPDATES PRODUCTS SET ${fieldsToUpdate.join(', ')} WHERE id = ?`, params, (err, rows) => {
+	connection.query(`UPDATE PRODUCTS SET ${fieldsToUpdate.join(', ')} WHERE product_id = ?`, params, (err, rows) => {
 		if(err) {
 			console.error('Ошибка при обновлении продукта', err);
 			return res.status(500).json({message: 'Ошибка при обновлении продукта'});
@@ -445,7 +446,7 @@ app.delete('/users/deleteUser/:workerId', (req, res) => {
 	})
 })
 
-app.delete('/product/delete/:productId', (req, res) => {
+app.delete('/products/delete/:productId', (req, res) => {
 	const productId = req.params.productId;
 	connection.query(`DELETE FROM PRODUCTS WHERE id = ?`, [productId], (err, rows) => {
 		if(err) {
