@@ -448,7 +448,7 @@ app.delete('/users/deleteUser/:workerId', (req, res) => {
 
 app.delete('/products/delete/:productId', (req, res) => {
 	const productId = req.params.productId;
-	connection.query(`DELETE FROM PRODUCTS WHERE id = ?`, [productId], (err, rows) => {
+	connection.query(`DELETE FROM PRODUCTS WHERE product_id = ?`, [productId], (err, rows) => {
 		if(err) {
 			console.error('Ошибка при удалении продукта', err);
 			return res.status(500).json({message: 'Ошибка при удалении продукта'});
