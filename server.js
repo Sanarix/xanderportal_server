@@ -75,6 +75,8 @@ app.post('/planner/works', (req, res) => {
 	console.log('Добавление выполненой работы');
 	const {product_name, user_id, count, product_price} = req.body;
 	const currentDate = new Date().toISOString().split('T')[0];
+	console.log(user_id);
+	
 
 	const sql = `
 		INSERT INTO PLANNER (product_name, worker_id, count, price, date) VALUES (?, ?, ?, ?, ?)
@@ -130,7 +132,22 @@ app.post('/updateDebts', (req, res) => {
 			res.send({message: 'Средства успешно зачислены'});
 		})
 	})
+})
 
+app.post('/users/addWorker', (req, res) => {
+	const newWorker = req.body;
+	console.log(newWorker);
+	
+	connection.query(`
+		INSERT INTO USERS (userName, isAdmin, password) VALUES (?, ?, ?)
+		`, [newWorker.userName, 0, newWorker.password], (err, rows) => {
+			if(err) {
+				console.error('Ошибка при добавлении пользователя');
+				return res.send({message: 'Ошибка при добавлении пользователя'})
+			}
+			res.send({message: 'Пользователь успешно добавлен!'})
+		})
+		console.log('Администратор: Добавлен пользователь', newWorker.userName);
 })
 
 //---------PUT queries---------
@@ -217,7 +234,7 @@ app.get('/users/debt', (_, res) => {
 
 app.get('/users/workers', (_, res) => {
 	console.log('Запрос списка рабочих');
-	connection.query('SELECT * FROM USERS WHERE id > 0', (err, rows) => {
+	connection.query('SELECT * FROM USERS WHERE isAdmin != 1', (err, rows) => {
 		if(err) {
 			console.error('Ошибка при запросе списка рабочих', err);
 			return res.status(500).send({errorMessage: 'Ошибка при запросе списка рабочих'});
