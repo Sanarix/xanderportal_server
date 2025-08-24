@@ -136,8 +136,7 @@ app.post('/updateDebts', (req, res) => {
 
 app.post('/users/addWorker', (req, res) => {
 	const {userName, password} = req.body;
-	console.log(newWorker);
-	
+	console.log('Администратор: Добавлен пользователь', userName);
 	connection.query(`
 		INSERT INTO USERS (userName, isAdmin, password) VALUES (?, ?, ?)
 		`, [userName, 0, password], (err, rows) => {
@@ -147,7 +146,6 @@ app.post('/users/addWorker', (req, res) => {
 			}
 			res.send({message: 'Пользователь успешно добавлен!'})
 		})
-		console.log('Администратор: Добавлен пользователь', newWorker.userName);
 })
 
 
@@ -222,6 +220,7 @@ app.put('/calculateSalary', (req, res) => {
 
 app.put('/users/editWorker', (req, res) => {
 	const {userId, userName, password} = req.body;
+		console.log('Администратор: Внесение изменений в данные пользователя id= ', userId);
 	const fieldsToUpdate = [];
 	const params = [];
 
@@ -248,7 +247,6 @@ app.put('/users/editWorker', (req, res) => {
 		}
 		res.send({message: 'Данные пользователя успешно обновлены'});
 	})
-		console.log('Администратор: Внесение изменений в данные пользователя - ', worker);
 })
 
 //---------GET queries---------
@@ -390,6 +388,17 @@ app.delete('/planner/:id', (req, res) => {
 			return res.status(500).send({errorMessage: 'Ошибка удаления'});
 		}
 		res.send(rows);
+	})
+})
+
+app.delete('/users/deleteUser/:workerId', (req, res) => {
+	const {workerId} = req.params;
+	connection.query(`DELETE FROM USERS WHERE id = ?`, [workerId], (err, rows) => {
+		if(err) {
+			console.error('Ошибка удаления пользователя', err);
+			return res.status(500).send({errorMessage: 'Ошибка удаления пользователя'});
+		}
+		res.send({message: 'Пользователь успешно удалён'});
 	})
 })
 
