@@ -148,6 +148,20 @@ app.post('/users/addWorker', (req, res) => {
 		})
 })
 
+app.post('/products/add', (req, res) => {
+	const {productName, productPrice} = req.body;
+	console.log('Администратор: Добавление продукта - ', productName);
+	connection.query(`
+		INSERT INTO PRODUCTS (product_name, price) VALUES (?, ?)
+		`, [productName, productPrice], (err, rows) => {
+			if(err) {
+				console.error('Ошибка при добавлении нового продукта', err);
+				return res.send({message: 'Ошибка при добавлении нового продукта'})
+			}
+			res.send({message: 'Продукт успешно добавлен'})
+		})
+})
+
 
 //---------PUT queries---------
 
@@ -243,12 +257,41 @@ app.put('/users/editWorker', (req, res) => {
 	connection.query(`UPDATE USERS SET ${fieldsToUpdate.join(', ')} WHERE id = ?`, params, (err, rows) => {
 		if(err) {
 			console.error('Ошибка при обновлении пользователя', err);
-			return res.status(500).json({message: 'Ошибка при обновлении пользователя'})
+			return res.status(500).json({message: 'Ошибка при обновлении пользователя'});
 		}
 		res.send({message: 'Данные пользователя успешно обновлены'});
 	})
 })
 
+app.put('/product/edit', (req, res) => {
+	const {productId, productName, productPrice} = req.body;
+	console.log('Администратор: Редактирование продукта - ', productName);
+	const fieldsToUpdate = [];
+	const params = [];
+
+	if(productName !== undefined) {
+		fieldsToUpdate.push('product_name = ?');
+		params.push(productName);
+	}
+
+	if(productPrice !== undefined) {
+		fieldsToUpdate.push('price = ?');
+		params.push(productPrice);
+	}
+
+	if(fieldsToUpdate.length === 0) {
+		return res.send({message: 'Нет данных для обновления'})
+	}
+	params.push(productId);
+
+	connection.query(`UPDATES PRODUCTS SET ${fieldsToUpdate.join(', ')} WHERE id = ?`, params, (err, rows) => {
+		if(err) {
+			console.error('Ошибка при обновлении продукта', err);
+			return res.status(500).json({message: 'Ошибка при обновлении продукта'});
+		}
+		res.send({message: 'Продукт успешно обновлён'});
+	})
+})
 //---------GET queries---------
 
 app.get('/users/debt', (_, res) => {
@@ -399,6 +442,17 @@ app.delete('/users/deleteUser/:workerId', (req, res) => {
 			return res.status(500).send({errorMessage: 'Ошибка удаления пользователя'});
 		}
 		res.send({message: 'Пользователь успешно удалён'});
+	})
+})
+
+app.delete('/product/delete/:productId', (req, res) => {
+	const productId = req.params.productId;
+	connection.query(`DELETE FROM PRODUCTS WHERE id = ?`, [productId], (err, rows) => {
+		if(err) {
+			console.error('Ошибка при удалении продукта', err);
+			return res.status(500).json({message: 'Ошибка при удалении продукта'});
+		}
+		res.send({message: 'Продукт успешно удалён'});
 	})
 })
 
