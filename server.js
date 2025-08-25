@@ -435,27 +435,73 @@ app.delete('/planner/:id', (req, res) => {
 	})
 })
 
-app.delete('/users/deleteUser/:workerId', (req, res) => {
-	const {workerId} = req.params;
-	connection.query(`DELETE FROM USERS WHERE id = ?`, [workerId], (err, rows) => {
-		if(err) {
-			console.error('Ошибка удаления пользователя', err);
-			return res.status(500).send({errorMessage: 'Ошибка удаления пользователя'});
-		}
-		res.send({message: 'Пользователь успешно удалён'});
-	})
-})
+app.delete('/users/deleteUser/:workerId', async (req, res) => {
+    const { workerId } = req.params;
+		console.log('Запрос на удаление аккаунта');
+	
+    const queryAsync = (sql, params) => {
+        return new Promise((resolve, reject) => {
+            connection.query(sql, params, (err, rows) => {
+                if (err) reject(err);
+                else resolve(rows);
+            });
+        });
+    };
 
-app.delete('/products/delete/:productId', (req, res) => {
-	const productId = req.params.productId;
-	connection.query(`DELETE FROM PRODUCTS WHERE product_id = ?`, [productId], (err, rows) => {
-		if(err) {
-			console.error('Ошибка при удалении продукта', err);
-			return res.status(500).json({message: 'Ошибка при удалении продукта'});
-		}
-		res.send({message: 'Продукт успешно удалён'});
-	})
-})
+    const salarySql = `
+        UPDATE USERS u
+        JOIN (
+          SELECT 
+            worker_id,
+            SUM(count_sum * price) AS total_price
+          FROM (
+            SELECT 
+              worker_id,
+              SUM(count) AS count_sum,
+              price
+            FROM 
+              PLANNER
+            WHERE 
+              is_calculated < 1 AND worker_id = ?
+            GROUP BY 
+              worker_id, price
+          ) sub
+          GROUP BY worker_id
+        ) p ON u.id = p.worker_id
+        SET u.salary = u.salary + p.total_price;
+      `;
+    const updateIsCalculatedSql = `UPDATE PLANNER SET is_calculated = 1 WHERE worker_id = ?;`;
+    const updatePlannerSql = `UPDATE PLANNER SET worker_id = NULL WHERE worker_id = ?`;
+		const checkSalarySql = `SELECT salary FROM USERS WHERE id = ?`;
+    const deleteWorkerSql = `DELETE FROM USERS WHERE id = ? AND salary <=0`;
+
+    try {
+        await queryAsync('START TRANSACTION');
+				
+        await queryAsync(salarySql, [workerId]);
+        await queryAsync(updateIsCalculatedSql, [workerId]);
+				const salaryResult = await queryAsync(checkSalarySql, [workerId]);
+				const salary = salaryResult.length > 0 ? salaryResult[0].salary : null;
+				if (salary === null) {
+            throw new Error('Работник не найден');
+        }
+
+        if (salary > 0) {
+            // Если зарплата ещё есть, откатываем транзакцию
+            throw new Error('Работнику ещё не выплачена зарплата');
+        }
+
+        await queryAsync(updatePlannerSql, [workerId]);
+        await queryAsync(deleteWorkerSql, [workerId]);
+
+        await queryAsync('COMMIT');
+        res.json({ message: 'Пользователь успешно удалён' });
+    } catch (err) {
+        await queryAsync('ROLLBACK');
+        console.error('Ошибка при удалении пользователя:', err);
+        res.status(500).json({ message: 'Ошибка при удалении пользователя' });
+    }
+});
 
 
 app.listen(`${port}`, () => {
