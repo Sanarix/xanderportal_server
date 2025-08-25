@@ -66,9 +66,11 @@ router.get('/lastWeek', async (_, res) => {
 
   try {
     const [rows] = await db.execute(
-      `SELECT *, SUM(count) as count FROM PLANNER WHERE date BETWEEN ? AND ?`,
+      `SELECT *, SUM(count) as count FROM PLANNER WHERE date BETWEEN ? AND ? GROUP BY product_name`,
       [start, end]
     );
+    console.log(rows);
+    
     res.send(rows);
   } catch (err) {
     console.error('Ошибка при получении работы за последнюю неделю', err);
@@ -87,9 +89,10 @@ router.get('/lastMonth', async (_, res) => {
 
   try {
     const [rows] = await db.execute(
-      `SELECT *, SUM(count) as count FROM PLANNER WHERE date BETWEEN ? AND ?`,
+      `SELECT *, SUM(count) as count FROM PLANNER WHERE date BETWEEN ? AND ? GROUP BY product_name`,
       [start, end]
     );
+    
     res.send(rows);
   } catch (err) {
     console.error('Ошибка при получении работы за последний месяц', err);
