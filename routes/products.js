@@ -5,6 +5,7 @@ const db = require('../db');
 router.get('/', async (_, res) => {
   try {
     const [rows] = await db.execute(`SELECT * FROM PRODUCTS`);
+    
     res.send(rows);
   } catch (err) {
     console.error('Ошибка при запросе продуктов', err);
@@ -25,7 +26,7 @@ router.post('/add', async (req, res) => {
 
 router.put('/edit', async (req, res) => {
   const { productId, productName, productPrice } = req.body;
-  console.log('Администратор: Редактирование продукта - ', productName);
+  console.log('Редактирование продукта - ', productName);
 
   const fieldsToUpdate = [];
   const params = [];

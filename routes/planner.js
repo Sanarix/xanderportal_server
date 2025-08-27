@@ -6,7 +6,6 @@ router.post('/works', async (req, res) => {
   console.log('Добавление выполненой работы');
   const { product_name, user_id, count, product_price } = req.body;
   const currentDate = new Date().toISOString().split('T')[0];
-  console.log(user_id);
 
   const sql = `
     INSERT INTO PLANNER (product_name, worker_id, count, price, date) VALUES (?, ?, ?, ?, ?)
@@ -69,7 +68,6 @@ router.get('/lastWeek', async (_, res) => {
       `SELECT *, SUM(count) as count FROM PLANNER WHERE date BETWEEN ? AND ? GROUP BY product_name`,
       [start, end]
     );
-    console.log(rows);
     
     res.send(rows);
   } catch (err) {
@@ -116,14 +114,14 @@ router.get('/today/user/:userId', async (req, res) => {
   }
 });
 
-router.patch('/:id', async (req, res) => {
-  const { id } = req.params;
+router.patch('/edit/:workId', async (req, res) => {
+  const { workId } = req.params;
   const { product_name, count } = req.body;
-
+  
   try {
     const [rows] = await db.execute(
       `UPDATE PLANNER SET product_name = ?, count = ? WHERE id = ?`,
-      [product_name, count, id]
+      [product_name, count, workId]
     );
     res.send(rows);
   } catch (err) {
@@ -132,7 +130,7 @@ router.patch('/:id', async (req, res) => {
   }
 });
 
-router.delete('/:id', async (req, res) => {
+router.delete('/delete/:workId', async (req, res) => {
   const { id } = req.params;
 
   try {
