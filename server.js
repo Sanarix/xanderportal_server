@@ -10,7 +10,7 @@ const usersRoutes = require('./routes/users');
 const plannerRoutes = require('./routes/planner');
 const productsRoutes = require('./routes/products');
 const salaryRoutes = require('./routes/salary');
-
+const reportRoute = require('./routes/report')
 app.use(express.json());
 app.use(cors());
 
@@ -19,6 +19,7 @@ app.use('/users', usersRoutes);
 app.use('/planner', plannerRoutes);
 app.use('/products', productsRoutes);
 app.use('/salary', salaryRoutes);
+app.use('/report', reportRoute);
 
 
 app.get('/test', (_, res) => {
