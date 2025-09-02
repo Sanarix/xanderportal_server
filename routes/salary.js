@@ -2,9 +2,6 @@ const express = require('express');
 const router = express.Router();
 const db = require('../db');
 
-router.get('/test', (req, res) => {
-	res.send({message: 'Успешно'})
-})
 
 router.get('/debt', async (_, res) => {
 	try {
@@ -81,15 +78,24 @@ router.post('/updateDebts', async (req, res) => {
       return res.status(400).send({ errorMessage: 'Для некоторых работников выплачивается больше чем они заработали' });
     }
 
-    const updateSql = `
+    const updateSalarySql = `
       UPDATE USERS
       SET salary = CASE
         ${transactions.map(t => `WHEN id = ${t.workerId} THEN salary - ${t.amount}`).join(' ')}
         END
       WHERE id IN (${workerIds.join(', ')})
     `;
+    const updateTotalSalarySql = `
+      UPDATE USERS
+      SET total_salary = CASE
+        ${transactions.map(t => `WHEN id = ${t.workerId} THEN total_salary + ${t.amount}`).join(' ')}
+        ELSE total_salary
+      END
+      WHERE id IN (${workerIds.join(', ')});
+`;
 
-    await db.query(updateSql);
+    await db.query(updateSalarySql);
+    await db.query(updateTotalSalarySql);
     res.send({ message: 'Средства успешно зачислены' });
   } catch (err) {
     console.error('Ошибка базы данных', err);
