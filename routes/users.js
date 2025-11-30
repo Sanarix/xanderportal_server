@@ -125,4 +125,23 @@ router.put('/editWorker', async (req, res) => {
   }
 });
 
+router.put('/changePassword', async (req, res) => {
+  const {oldPassword, newPassword, userId} = req.body;
+    const getOldPassword = `SELECT password FROM USERS WHERE id = ?`;
+    const setNewPassword = `UPDATE USERS SET password = ? WHERE id = ?`;
+  try {
+    const currentPassword = await db.execute(getOldPassword, [userId]).then(res => res[0][0].password);
+    if(oldPassword !== currentPassword) {
+      console.log('Пароли не совпадают');
+      return res.status(500).json({message: 'Пароли не совпадают'});
+    }
+    await db.execute(setNewPassword, [newPassword, userId]);
+    return res.send({message: 'Пароль успешно обновлён'});
+  }catch(err) {
+    console.error('Ошибка при изменении пароля', err);
+    res.status(500).json({message: 'Ошибка при изменении пароля'});
+    
+  }
+})
+
 module.exports = router;
