@@ -1,9 +1,11 @@
 const express = require('express');
 const router = express.Router();
 const db = require('../db');
+const { requireAdmin } = require('../middleware/auth');
 
+router.use(requireAdmin);
 
-router.get('/debt', async (_, res) => {
+router.get('/debt', async (req, res) => {
 	try {
 		const [rows] = await db.execute(`SELECT salary, SUM(salary) as salary FROM USERS`);
 		res.send(rows[0]);
@@ -57,45 +59,55 @@ router.put('/calculateSalary', async (req, res) => {
 });
 
 router.post('/updateDebts', async (req, res) => {
-  const transactions = req.body.transactions;
+  const transactions = Array.isArray(req.body.transactions)
+    ? req.body.transactions.map((item) => ({
+        workerId: Number(item?.workerId),
+        amount: Number(item?.amount),
+      }))
+    : null;
 
-  if (!transactions || !Array.isArray(transactions)) {
-    return res.status(404).send({ status: 'error', message: 'Некорректный формат данных' });
+  const isValid =
+    transactions &&
+    transactions.length > 0 &&
+    transactions.every(
+      (item) => Number.isInteger(item.workerId) && item.workerId > 0 && Number.isFinite(item.amount) && item.amount >= 0
+    );
+
+  if (!isValid) {
+    return res.status(400).send({ status: 'error', message: 'Некорректный формат данных' });
   }
 
-  const workerIds = transactions.map(t => t.workerId);
-  const checkSql = `SELECT id, salary FROM USERS WHERE id IN (${workerIds.join(', ')})`;
+  const workerIds = transactions.map((item) => item.workerId);
+  const placeholders = workerIds.map(() => '?').join(', ');
 
   try {
-    const [rows] = await db.query(checkSql);
+    const [rows] = await db.query(`SELECT id, salary FROM USERS WHERE id IN (${placeholders})`, workerIds);
 
-    const insufficientFunds = rows.some(row => {
-      const transaction = transactions.find(t => t.workerId === row.id);
-      return row.salary < transaction.amount;
+    if (rows.length !== new Set(workerIds).size) {
+      return res.status(400).send({ errorMessage: 'Работник не найден' });
+    }
+
+    const insufficientFunds = rows.some((row) => {
+      const transaction = transactions.find((item) => item.workerId === Number(row.id));
+      return !transaction || Number(row.salary) < transaction.amount;
     });
 
     if (insufficientFunds) {
       return res.status(400).send({ errorMessage: 'Для некоторых работников выплачивается больше чем они заработали' });
     }
 
-    const updateSalarySql = `
-      UPDATE USERS
-      SET salary = CASE
-        ${transactions.map(t => `WHEN id = ${t.workerId} THEN salary - ${t.amount}`).join(' ')}
-        END
-      WHERE id IN (${workerIds.join(', ')})
-    `;
-    const updateTotalSalarySql = `
-      UPDATE USERS
-      SET total_salary = CASE
-        ${transactions.map(t => `WHEN id = ${t.workerId} THEN total_salary + ${t.amount}`).join(' ')}
-        ELSE total_salary
-      END
-      WHERE id IN (${workerIds.join(', ')});
-`;
+    const caseSql = transactions.map(() => 'WHEN id = ? THEN salary - ?').join(' ');
+    const totalCaseSql = transactions.map(() => 'WHEN id = ? THEN total_salary + ?').join(' ');
+    const caseParams = transactions.flatMap((item) => [item.workerId, item.amount]);
 
-    await db.query(updateSalarySql);
-    await db.query(updateTotalSalarySql);
+    await db.query(
+      `UPDATE USERS SET salary = CASE ${caseSql} END WHERE id IN (${placeholders})`,
+      [...caseParams, ...workerIds]
+    );
+    await db.query(
+      `UPDATE USERS SET total_salary = CASE ${totalCaseSql} ELSE total_salary END WHERE id IN (${placeholders})`,
+      [...caseParams, ...workerIds]
+    );
     res.send({ message: 'Средства успешно зачислены' });
   } catch (err) {
     console.error('Ошибка базы данных', err);

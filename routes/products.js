@@ -1,8 +1,9 @@
 const express = require('express');
 const router = express.Router();
 const db = require('../db');
+const { requireAuth, requireAdmin } = require('../middleware/auth');
 
-router.get('/', async (_, res) => {
+router.get('/', requireAuth, async (req, res) => {
   try {
     const [rows] = await db.execute(`SELECT * FROM PRODUCTS`);
     
@@ -13,7 +14,7 @@ router.get('/', async (_, res) => {
   }
 });
 
-router.post('/add', async (req, res) => {
+router.post('/add', requireAdmin, async (req, res) => {
   const { productName, productPrice } = req.body;
   try {
     await db.execute(`INSERT INTO PRODUCTS (product_name, price) VALUES (?, ?)`, [productName, productPrice]);
@@ -24,7 +25,7 @@ router.post('/add', async (req, res) => {
   }
 });
 
-router.put('/edit', async (req, res) => {
+router.put('/edit', requireAdmin, async (req, res) => {
   const { productId, productName, productPrice } = req.body;
   console.log('Редактирование продукта - ', productName);
 
@@ -56,7 +57,7 @@ router.put('/edit', async (req, res) => {
   }
 });
 
-router.delete('/delete/:productId', async (req, res) => {
+router.delete('/delete/:productId', requireAdmin, async (req, res) => {
   const { productId } = req.params;
   try {
     await db.execute(`DELETE FROM PRODUCTS WHERE product_id = ?`, [productId]);

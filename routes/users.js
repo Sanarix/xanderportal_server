@@ -1,8 +1,9 @@
 const express = require('express');
 const router = express.Router();
 const db = require('../db');
+const { requireAuth, requireAdmin } = require('../middleware/auth');
 
-router.delete('/deleteUser/:workerId', async (req, res) => {
+router.delete('/deleteUser/:workerId', requireAdmin, async (req, res) => {
   const { workerId } = req.params;
 
   const connection = await db.getConnection(); // Получите соединение из пула
@@ -64,7 +65,7 @@ router.delete('/deleteUser/:workerId', async (req, res) => {
   }
 });
 
-router.post('/addWorker', async (req, res) => {
+router.post('/addWorker', requireAdmin, async (req, res) => {
   const { userName, password } = req.body;
   try {
     await db.execute(`INSERT INTO USERS (userName, isAdmin, password) VALUES (?, ?, ?)`, [userName, 0, password]);
@@ -75,11 +76,13 @@ router.post('/addWorker', async (req, res) => {
   }
 });
 
-router.get('/workers', async (_, res) => {
+router.get('/workers', requireAdmin, async (req, res) => {
   console.log('Запрос списка рабочих');
 
   try {
-    const [rows] = await db.execute('SELECT * FROM USERS WHERE isAdmin != 1');
+    const [rows] = await db.execute(
+      'SELECT id, userName, isAdmin, salary FROM USERS WHERE isAdmin != 1'
+    );
     res.send(rows);
   } catch (err) {
     console.error('Ошибка при запросе списка рабочих', err);
@@ -87,7 +90,7 @@ router.get('/workers', async (_, res) => {
   }
 });
 
-router.put('/editWorker', async (req, res) => {
+router.put('/editWorker', requireAdmin, async (req, res) => {
   const { userId, userName, password } = req.body;
 
   if (!userId) {
@@ -104,7 +107,7 @@ router.put('/editWorker', async (req, res) => {
     params.push(userName);
   }
 
-  if (password !== undefined) {
+  if (typeof password === 'string' && password.length > 0) {
     fieldsToUpdate.push('password = ?');
     params.push(password);
   }
@@ -125,23 +128,25 @@ router.put('/editWorker', async (req, res) => {
   }
 });
 
-router.put('/changePassword', async (req, res) => {
-  const {oldPassword, newPassword, userId} = req.body;
-    const getOldPassword = `SELECT password FROM USERS WHERE id = ?`;
-    const setNewPassword = `UPDATE USERS SET password = ? WHERE id = ?`;
-  try {
-    const currentPassword = await db.execute(getOldPassword, [userId]).then(res => res[0][0].password);
-    if(oldPassword !== currentPassword) {
-      console.log('Пароли не совпадают');
-      return res.status(500).json({message: 'Пароли не совпадают'});
-    }
-    await db.execute(setNewPassword, [newPassword, userId]);
-    return res.send({message: 'Пароль успешно обновлён'});
-  }catch(err) {
-    console.error('Ошибка при изменении пароля', err);
-    res.status(500).json({message: 'Ошибка при изменении пароля'});
-    
+router.put('/changePassword', requireAuth, async (req, res) => {
+  const { oldPassword, newPassword } = req.body;
+  if (typeof newPassword !== 'string' || newPassword.length < 5) {
+    return res.status(400).json({ message: 'Пароль должен быть не менее 5 символов' });
   }
-})
+  const getOldPassword = `SELECT password FROM USERS WHERE id = ?`;
+  const setNewPassword = `UPDATE USERS SET password = ? WHERE id = ?`;
+  try {
+    const [rows] = await db.execute(getOldPassword, [req.user.id]);
+    const currentPassword = rows[0]?.password;
+    if (oldPassword !== currentPassword) {
+      return res.status(400).json({ message: 'Пароли не совпадают' });
+    }
+    await db.execute(setNewPassword, [newPassword, req.user.id]);
+    return res.send({ message: 'Пароль успешно обновлён' });
+  } catch (err) {
+    console.error('Ошибка при изменении пароля', err);
+    res.status(500).json({ message: 'Ошибка при изменении пароля' });
+  }
+});
 
 module.exports = router;

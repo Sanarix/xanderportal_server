@@ -1,8 +1,9 @@
 const express = require('express');
 const router = express.Router();
 const db = require('../db');
+const { requireAdmin } = require('../middleware/auth');
 
-router.get('/', async (req, res) => {
+router.get('/', requireAdmin, async (req, res) => {
 	const {stat, period} = req.query;
 	try {
 		let result;

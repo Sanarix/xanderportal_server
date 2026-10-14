@@ -10,9 +10,32 @@ const usersRoutes = require('./routes/users');
 const plannerRoutes = require('./routes/planner');
 const productsRoutes = require('./routes/products');
 const salaryRoutes = require('./routes/salary');
-const reportRoute = require('./routes/report')
+const reportRoute = require('./routes/report');
+
+const defaultOrigins = [
+  'http://localhost:8080',
+  'http://localhost:3000',
+  'http://127.0.0.1:8080',
+  'http://127.0.0.1:3000',
+];
+const allowedOrigins = (process.env.CLIENT_ORIGIN || defaultOrigins.join(','))
+  .split(',')
+  .map((origin) => origin.trim())
+  .filter(Boolean);
+
 app.use(express.json());
-app.use(cors());
+app.use(
+  cors({
+    origin(origin, callback) {
+      if (!origin || allowedOrigins.includes(origin)) {
+        callback(null, true);
+        return;
+      }
+      callback(null, false);
+    },
+    credentials: true,
+  })
+);
 
 app.use('/', authRoutes);
 app.use('/users', usersRoutes);
@@ -27,9 +50,13 @@ app.get('/test', (_, res) => {
   res.send('Successfully');
 });
 
-app.listen(port, () => {
-  console.log('--------------------------------------------------------');
-  console.log(`Сервер запущен на ${chalk.yellowBright(port)} порте.`);
-  console.log(`Название подключённой базы данных : ${chalk.blue('korsakovla')}`);
-  console.log('--------------------------------------------------------');
-});
+if (require.main === module) {
+  app.listen(port, () => {
+    console.log('--------------------------------------------------------');
+    console.log(`Сервер запущен на ${chalk.yellowBright(port)} порте.`);
+    console.log(`Название подключённой базы данных : ${chalk.blue('korsakovla')}`);
+    console.log('--------------------------------------------------------');
+  });
+}
+
+module.exports = app;

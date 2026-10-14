@@ -1,19 +1,32 @@
 const express = require('express');
 const router = express.Router();
 const db = require('../db');
+const { requireAuth, requireAdmin } = require('../middleware/auth');
 
-router.post('/works', async (req, res) => {
+router.post('/works', requireAuth, async (req, res) => {
   console.log('Добавление выполненой работы');
-  const { product_name, user_id, count, product_price } = req.body;
+  const count = Number(req.body.count);
+  const productId = req.body.product_id ?? null;
+  const productName = req.body.product_name ?? null;
   const currentDate = new Date().toISOString().split('T')[0];
 
-  const sql = `
-    INSERT INTO PLANNER (product_name, worker_id, count, price, date) VALUES (?, ?, ?, ?, ?)
-  `;
-  const values = [product_name, user_id, count, product_price, currentDate];
+  if (!Number.isFinite(count) || count <= 0) {
+    return res.status(400).send({ message: 'Укажите количество' });
+  }
 
   try {
-    await db.query(sql, values);
+    const [products] = productId
+      ? await db.query('SELECT product_name, price FROM PRODUCTS WHERE product_id = ? LIMIT 1', [productId])
+      : await db.query('SELECT product_name, price FROM PRODUCTS WHERE product_name = ? LIMIT 1', [productName]);
+    const product = products[0];
+    if (!product) {
+      return res.status(400).send({ message: 'Продукт не найден' });
+    }
+
+    await db.query(
+      'INSERT INTO PLANNER (product_name, worker_id, count, price, date) VALUES (?, ?, ?, ?, ?)',
+      [product.product_name, req.user.id, count, product.price, currentDate]
+    );
     res.status(201).send({ message: 'Работа добавлена' });
   } catch (err) {
     console.error('Ошибка при добавлении работы', err);
@@ -21,7 +34,7 @@ router.post('/works', async (req, res) => {
   }
 });
 
-router.get('/today', async (_, res) => {
+router.get('/today', requireAdmin, async (req, res) => {
   const currentDate = new Date().toISOString().split('T')[0];
   console.log('Запрос выполненной работы за день, дата:', currentDate);
 
@@ -37,7 +50,7 @@ router.get('/today', async (_, res) => {
   }
 });
 
-router.get('/yesterday', async (_, res) => {
+router.get('/yesterday', requireAdmin, async (req, res) => {
   const yesterday = new Date();
   yesterday.setDate(yesterday.getDate() - 1);
   const isoDate = yesterday.toISOString().split('T')[0];
@@ -54,7 +67,7 @@ router.get('/yesterday', async (_, res) => {
   }
 });
 
-router.get('/lastWeek', async (_, res) => {
+router.get('/lastWeek', requireAdmin, async (req, res) => {
   const now = new Date();
   const startDate = new Date();
   startDate.setDate(now.getDate() - 7);
@@ -76,7 +89,7 @@ router.get('/lastWeek', async (_, res) => {
   }
 });
 
-router.get('/lastMonth', async (_, res) => {
+router.get('/lastMonth', requireAdmin, async (req, res) => {
   const now = new Date();
   const startDate = new Date();
   startDate.setMonth(now.getMonth() - 1);
@@ -98,9 +111,13 @@ router.get('/lastMonth', async (_, res) => {
   }
 });
 
-router.get('/today/user/:userId', async (req, res) => {
+router.get('/today/user/:userId', requireAuth, async (req, res) => {
   const { userId } = req.params;
   const currentDate = new Date().toISOString().split('T')[0];
+
+  if (!req.user.isAdmin && Number(userId) !== req.user.id) {
+    return res.status(403).json({ message: 'Недостаточно прав' });
+  }
 
   try {
     const [rows] = await db.execute(
@@ -114,31 +131,64 @@ router.get('/today/user/:userId', async (req, res) => {
   }
 });
 
-router.patch('/edit/:workId', async (req, res) => {
-  const { workId } = req.params;
+async function ownWork(req, res) {
+  const workId = Number(req.params.workId);
+  if (!Number.isInteger(workId)) {
+    res.status(400).send({ message: 'Некорректные данные' });
+    return null;
+  }
+  const [works] = await db.execute('SELECT id, worker_id, is_calculated FROM PLANNER WHERE id = ?', [workId]);
+  const work = works[0];
+  if (!work) {
+    res.status(404).send({ message: 'Работа не найдена' });
+    return null;
+  }
+  const own = Number(work.worker_id) === req.user.id;
+  const calculated = Number(work.is_calculated) >= 1;
+  if (!req.user.isAdmin && (!own || calculated)) {
+    res.status(403).json({ message: 'Недостаточно прав' });
+    return null;
+  }
+  return work;
+}
+
+router.patch('/edit/:workId', requireAuth, async (req, res) => {
   const { product_name, count } = req.body;
-  
+  const countNumber = Number(count);
+
+  if (!product_name || !Number.isFinite(countNumber) || countNumber <= 0) {
+    return res.status(400).send({ message: 'Некорректные данные' });
+  }
+
   try {
-    const [rows] = await db.execute(
-      `UPDATE PLANNER SET product_name = ?, count = ? WHERE id = ?`,
-      [product_name, count, workId]
-    );
-    res.send(rows);
+    const work = await ownWork(req, res);
+    if (!work) {
+      return;
+    }
+    const [products] = await db.execute('SELECT product_id FROM PRODUCTS WHERE product_name = ? LIMIT 1', [product_name]);
+    if (!products[0]) {
+      return res.status(400).send({ message: 'Продукт не найден' });
+    }
+    await db.execute('UPDATE PLANNER SET product_name = ?, count = ? WHERE id = ?', [
+      product_name,
+      countNumber,
+      work.id,
+    ]);
+    res.send({ message: 'Работа обновлена' });
   } catch (err) {
     console.error('Ошибка базы данных', err);
     res.status(500).send({ errorMessage: 'Ошибка базы данных' });
   }
 });
 
-router.delete('/delete/:workId', async (req, res) => {
-  const { id } = req.params;
-
+router.delete('/delete/:workId', requireAuth, async (req, res) => {
   try {
-    const [rows] = await db.execute(
-      `DELETE FROM PLANNER WHERE id = ?`,
-      [id]
-    );
-    res.send(rows);
+    const work = await ownWork(req, res);
+    if (!work) {
+      return;
+    }
+    await db.execute('DELETE FROM PLANNER WHERE id = ?', [work.id]);
+    res.send({ message: 'Работа удалена' });
   } catch (err) {
     console.error('Ошибка удаления', err);
     res.status(500).send({ errorMessage: 'Ошибка удаления' });
