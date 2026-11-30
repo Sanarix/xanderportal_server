@@ -30,6 +30,6 @@ app.get('/test', (_, res) => {
 app.listen(port, () => {
   console.log('--------------------------------------------------------');
   console.log(`Сервер запущен на ${chalk.yellowBright(port)} порте.`);
-  console.log(`Название подключённой базы данных : ${chalk.blue('korsakovla')}`);
+  console.log(`Название подключённой базы данных : ${chalk.blue(process.env.DB_NAME)}`);
   console.log('--------------------------------------------------------');
 });

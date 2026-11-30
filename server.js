@@ -1,3 +1,4 @@
+require('./loadEnv');
 const express = require('express');
 const cors = require('cors');
 const chalk = require('chalk');
@@ -54,7 +55,7 @@ if (require.main === module) {
   app.listen(port, () => {
     console.log('--------------------------------------------------------');
     console.log(`Сервер запущен на ${chalk.yellowBright(port)} порте.`);
-    console.log(`Название подключённой базы данных : ${chalk.blue('korsakovla')}`);
+    console.log(`Название подключённой базы данных : ${chalk.blue(process.env.DB_NAME)}`);
     console.log('--------------------------------------------------------');
   });
 }
